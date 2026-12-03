@@ -19,7 +19,11 @@ import {
   PRODUCT_MAP,
   STANDARD_SHIPPING_FEE_PAISA,
 } from '../data/catalog.ts';
-import { safeApiFetchJson } from '../lib/api.ts';
+import {
+  safeApiFetchJson,
+  StaticBackendUnavailableError,
+} from '../lib/api.ts';
+import { confirmStaticOrder, createStaticIntent } from '../lib/staticFallback.ts';
 import { useStore, type TrackedOrder } from '../context/StoreContext.tsx';
 
 type DrawerStep = 'bag' | 'checkout' | 'confirmed';
@@ -121,19 +125,36 @@ export function BagCheckoutDrawer() {
     setIntentLoading(true);
     setErrorMsg(null);
     try {
-      const data = await safeApiFetchJson<PaymentIntentSummary>('/api/payments/create-intent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: cart.map((i) => ({
-            productId: i.productId,
-            size: i.size,
-            quantity: i.quantity,
-          })),
-          shippingMethod,
-          promoCode,
-        }),
-      });
+      let data: PaymentIntentSummary;
+      try {
+        data = await safeApiFetchJson<PaymentIntentSummary>('/api/payments/create-intent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: cart.map((i) => ({
+              productId: i.productId,
+              size: i.size,
+              quantity: i.quantity,
+            })),
+            shippingMethod,
+            promoCode,
+          }),
+        });
+      } catch (err) {
+        if (err instanceof StaticBackendUnavailableError) {
+          data = createStaticIntent({
+            items: cart.map((i) => ({
+              productId: i.productId,
+              size: i.size,
+              quantity: i.quantity,
+            })),
+            shippingMethod,
+            promoCode,
+          });
+        } else {
+          throw err;
+        }
+      }
       setIntent(data);
       setStep('checkout');
     } catch (err) {
@@ -156,43 +177,81 @@ export function BagCheckoutDrawer() {
     setErrorMsg(null);
 
     try {
-      const data = await safeApiFetchJson<{
-        order: TrackedOrder;
-        trackingAccessToken?: string;
-      }>('/api/payments/confirm', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          intentToken: intent.intentToken,
-          paymentMethod,
-          card:
-            paymentMethod === 'card'
-              ? {
-                  holderName: cardHolder,
-                  number: cardNumber,
-                  expiry: cardExpiry,
-                  cvc: cardCvc,
-                }
-              : undefined,
-          wallet:
-            paymentMethod === 'mobile_wallet'
-              ? {
-                  provider: walletProvider,
-                  mobileNumber: walletMobile,
-                  verificationPin: walletPin,
-                }
-              : undefined,
-          shipping: {
-            fullName,
-            email,
-            phone,
-            line1,
-            city,
-            postalCode,
-            country,
-          },
-        }),
-      });
+      let data: { order: TrackedOrder; trackingAccessToken?: string };
+      try {
+        data = await safeApiFetchJson<{
+          order: TrackedOrder;
+          trackingAccessToken?: string;
+        }>('/api/payments/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            intentToken: intent.intentToken,
+            paymentMethod,
+            card:
+              paymentMethod === 'card'
+                ? {
+                    holderName: cardHolder,
+                    number: cardNumber,
+                    expiry: cardExpiry,
+                    cvc: cardCvc,
+                  }
+                : undefined,
+            wallet:
+              paymentMethod === 'mobile_wallet'
+                ? {
+                    provider: walletProvider,
+                    mobileNumber: walletMobile,
+                    verificationPin: walletPin,
+                  }
+                : undefined,
+            shipping: {
+              fullName,
+              email,
+              phone,
+              line1,
+              city,
+              postalCode,
+              country,
+            },
+          }),
+        });
+      } catch (err) {
+        if (err instanceof StaticBackendUnavailableError || intent.intentToken.startsWith('static.')) {
+          data = await confirmStaticOrder({
+            intentToken: intent.intentToken,
+            paymentMethod,
+            card:
+              paymentMethod === 'card'
+                ? {
+                    holderName: cardHolder,
+                    number: cardNumber,
+                    expiry: cardExpiry,
+                    cvc: cardCvc,
+                  }
+                : undefined,
+            wallet:
+              paymentMethod === 'mobile_wallet'
+                ? {
+                    provider: walletProvider,
+                    mobileNumber: walletMobile,
+                    verificationPin: walletPin,
+                  }
+                : undefined,
+            shipping: {
+              fullName,
+              email,
+              phone,
+              line1,
+              city,
+              postalCode,
+              country,
+            },
+          });
+        } else {
+          throw err;
+        }
+      }
 
       const placedOrder = data.order;
       const token = String(data.trackingAccessToken || '');

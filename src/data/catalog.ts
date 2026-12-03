@@ -108,7 +108,7 @@ export const CATALOG_PRODUCTS: WinterProduct[] = [
     careInstructions:
       'Machine wash cold gentle with down detergent; tumble dry low with wool dryer balls.',
     fitNotes: 'Relaxed expedition cut tailored to layer cleanly over heavyweight knitwear.',
-    imageUrl: '/src/assets/images/mens_alpine_parka_1796318343147.jpg',
+    imageUrl: './src/assets/images/mens_alpine_parka_1796318343147.jpg',
     stockStatus: 'In Stock',
   },
   {
@@ -134,7 +134,7 @@ export const CATALOG_PRODUCTS: WinterProduct[] = [
       'Knitted in a dense 5-gauge fisherman rib that traps insulating air close to the torso while remaining soft and breathable indoors or outdoors.',
     careInstructions: 'Hand wash cold with mild wool wash or dry clean; dry flat away from direct heat.',
     fitNotes: 'Tailored regular fit with articulated raglan shoulders.',
-    imageUrl: '/src/assets/images/mens_merino_knit_1796318343148.jpg',
+    imageUrl: './src/assets/images/mens_merino_knit_1796318343148.jpg',
     stockStatus: 'In Stock',
   },
   {
@@ -160,7 +160,7 @@ export const CATALOG_PRODUCTS: WinterProduct[] = [
       'Two layers of brushed cashmere-merino cloth hand-stitched together for weightless structure, finished with horn buttons and a removable storm waist belt.',
     careInstructions: 'Specialist dry clean only; steam lightly and store folded with cedar.',
     fitNotes: 'Fluid tailored drape; take your true size for knitwear layering.',
-    imageUrl: '/src/assets/images/womens_cashmere_coat_1796318344846.jpg',
+    imageUrl: './src/assets/images/womens_cashmere_coat_1796318344846.jpg',
     stockStatus: 'Limited Run',
   },
   {
@@ -183,7 +183,7 @@ export const CATALOG_PRODUCTS: WinterProduct[] = [
       'Constructed from full-pelt Icelandic shearling with brass collar throat latches and storm cuffs that seal out freezing winter gusts.',
     careInstructions: 'Brush suede lightly with a dry nubuck brush; specialist leather clean only.',
     fitNotes: 'Structured waist-length silhouette with comfortable armhole clearance.',
-    imageUrl: '/src/assets/images/womens_shearling_jacket_1796318344017.jpg',
+    imageUrl: './src/assets/images/womens_shearling_jacket_1796318344017.jpg',
     stockStatus: 'Limited Run',
   },
   {
@@ -209,7 +209,7 @@ export const CATALOG_PRODUCTS: WinterProduct[] = [
       'Built for active outdoor winters with a plush recycled fleece hood lining, reinforced cuffs, and 3cm grow-with-me sleeve extension pleats.',
     careInstructions: 'Machine wash warm 30°C with mild detergent; line dry or tumble low.',
     fitNotes: 'Roomy active fit engineered for multi-season wear.',
-    imageUrl: '/src/assets/images/kids_storm_parka_1796318345081.jpg',
+    imageUrl: './src/assets/images/kids_storm_parka_1796318345081.jpg',
     stockStatus: 'In Stock',
   },
   {
@@ -232,7 +232,7 @@ export const CATALOG_PRODUCTS: WinterProduct[] = [
       'Featherlight compressible down jacket paired with a matching itch-free merino wool beanie for school mornings and winter family travel.',
     careInstructions: 'Jacket: machine wash cold gentle; Beanie: hand wash cold and dry flat.',
     fitNotes: 'True to age/height chart with draft-blocking elastic hem.',
-    imageUrl: '/src/assets/images/kids_merino_puffer_1796318345749.jpg',
+    imageUrl: './src/assets/images/kids_merino_puffer_1796318345749.jpg',
     stockStatus: 'In Stock',
   },
 ];

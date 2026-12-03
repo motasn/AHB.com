@@ -10,7 +10,12 @@ import {
   X,
 } from 'lucide-react';
 import { formatBdt } from '../data/catalog.ts';
-import { safeApiFetchJson } from '../lib/api.ts';
+import {
+  isStaticHostingEnvironment,
+  safeApiFetchJson,
+  StaticBackendUnavailableError,
+} from '../lib/api.ts';
+import { advanceStaticOrder, lookupStaticOrder } from '../lib/staticFallback.ts';
 import { useStore, type TrackedOrder } from '../context/StoreContext.tsx';
 
 const ORDER_STAGES = [
@@ -60,10 +65,19 @@ export function OrderTrackerModal() {
       if (opts.email) qs.set('email', opts.email);
       if (opts.demo) qs.set('demo', '1');
 
-      const data = await safeApiFetchJson<{
-        order: TrackedOrder;
-        trackingAccessToken?: string;
-      }>(`/api/orders/lookup?${qs.toString()}`);
+      let data: { order: TrackedOrder; trackingAccessToken?: string };
+      try {
+        data = await safeApiFetchJson<{
+          order: TrackedOrder;
+          trackingAccessToken?: string;
+        }>(`/api/orders/lookup?${qs.toString()}`);
+      } catch (err) {
+        if (err instanceof StaticBackendUnavailableError) {
+          data = await lookupStaticOrder(opts);
+        } else {
+          throw err;
+        }
+      }
       setTrackedOrder(data.order);
       setAuthTokenForStream(String(data.trackingAccessToken || opts.token || ''));
       setAuthEmailForStream(opts.email || '');
@@ -104,9 +118,9 @@ export function OrderTrackerModal() {
     }
   }, [trackerOpen, activeTrackOrderNumber, activeTrackToken]);
 
-  // Connect Server-Sent Events stream for real-time order updates
+  // Connect Server-Sent Events stream for real-time order updates (when backend is available)
   useEffect(() => {
-    if (!trackerOpen || !trackedOrder) return;
+    if (!trackerOpen || !trackedOrder || isStaticHostingEnvironment()) return;
 
     const qs = new URLSearchParams();
     if (authTokenForStream) qs.set('token', authTokenForStream);
@@ -155,18 +169,27 @@ export function OrderTrackerModal() {
     setAdvancing(true);
     setErrorMsg(null);
     try {
-      const data = await safeApiFetchJson<{ order: TrackedOrder }>(
-        `/api/orders/${encodeURIComponent(trackedOrder.orderNumber)}/advance`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            token: authTokenForStream || undefined,
-            email: authEmailForStream || user?.email || undefined,
-            demo: isDemoStream,
-          }),
+      let data: { order: TrackedOrder };
+      try {
+        data = await safeApiFetchJson<{ order: TrackedOrder }>(
+          `/api/orders/${encodeURIComponent(trackedOrder.orderNumber)}/advance`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              token: authTokenForStream || undefined,
+              email: authEmailForStream || user?.email || undefined,
+              demo: isDemoStream,
+            }),
+          }
+        );
+      } catch (err) {
+        if (err instanceof StaticBackendUnavailableError) {
+          data = { order: advanceStaticOrder(trackedOrder.orderNumber) };
+        } else {
+          throw err;
         }
-      );
+      }
       setTrackedOrder(data.order);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Carrier scan sync failed.');

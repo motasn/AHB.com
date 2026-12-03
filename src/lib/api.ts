@@ -1,8 +1,24 @@
+export class StaticBackendUnavailableError extends Error {
+  constructor(message = 'Backend API is unavailable on static hosting.') {
+    super(message);
+    this.name = 'StaticBackendUnavailableError';
+  }
+}
+
+export function isStaticHostingEnvironment(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.hostname.endsWith('github.io');
+}
+
 export async function safeApiFetchJson<T>(
   url: string,
   init?: RequestInit,
-  retries = 2
+  retries = 1
 ): Promise<T> {
+  if (isStaticHostingEnvironment()) {
+    throw new StaticBackendUnavailableError();
+  }
+
   let lastError: Error | null = null;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -23,13 +39,14 @@ export async function safeApiFetchJson<T>(
         trimmed.startsWith('<') || contentType.toLowerCase().includes('text/html');
 
       if (looksLikeHtml) {
+        if (resp.status === 404) {
+          throw new StaticBackendUnavailableError();
+        }
         if (attempt < retries) {
-          await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+          await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
           continue;
         }
-        throw new Error(
-          'The checkout and tracking service is momentarily unavailable. Please try again.'
-        );
+        throw new StaticBackendUnavailableError();
       }
 
       let parsed: unknown = null;
@@ -38,7 +55,7 @@ export async function safeApiFetchJson<T>(
           parsed = JSON.parse(trimmed);
         } catch {
           if (attempt < retries) {
-            await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+            await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
             continue;
           }
           throw new Error('Received an unexpected response from the server. Please try again.');
@@ -58,14 +75,16 @@ export async function safeApiFetchJson<T>(
 
       return parsed as T;
     } catch (err) {
+      if (err instanceof StaticBackendUnavailableError) {
+        throw err;
+      }
       lastError = err instanceof Error ? err : new Error('Network request failed.');
-      const isNetworkOrTransient =
+      const isNetworkTransient =
         lastError.message.includes('Failed to fetch') ||
-        lastError.message.includes('NetworkError') ||
-        lastError.message.includes('momentarily unavailable');
+        lastError.message.includes('NetworkError');
 
-      if (attempt < retries && isNetworkOrTransient) {
-        await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+      if (attempt < retries && isNetworkTransient) {
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
         continue;
       }
       throw lastError;
