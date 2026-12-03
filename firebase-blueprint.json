@@ -1,0 +1,272 @@
+{
+  "entities": {
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "A winter garment saved to a customer's personal wishlist.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated customer UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Canonical catalog product identifier.",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productName": {
+          "type": "string",
+          "description": "Display name of the saved garment.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["Men", "Women", "Children"],
+          "description": "Target garment category."
+        },
+        "material": {
+          "type": "string",
+          "description": "Primary winter textile material.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "priceCents": {
+          "type": "integer",
+          "description": "Unit price in BDT paisa (100 paisa = 1 BDT)."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved."
+        }
+      },
+      "required": ["userId", "productId", "productName", "audience", "material", "priceCents", "addedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A verified winter apparel order with real-time fulfillment status.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "description": "Human-readable AHB tracking number.",
+          "minLength": 7,
+          "maxLength": 24,
+          "pattern": "^AHB-[0-9]{4}-[0-9]{4}$"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Authenticated customer UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Recipient full name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Recipient email for receipt and order updates.",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "shippingLine1": {
+          "type": "string",
+          "description": "Street address.",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "shippingCity": {
+          "type": "string",
+          "description": "Destination city.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "shippingPostal": {
+          "type": "string",
+          "description": "Postal or ZIP code.",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "shippingCountry": {
+          "type": "string",
+          "description": "Destination country.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Order Confirmed",
+            "Quality Inspection",
+            "Dispatched from Hub",
+            "In Transit",
+            "Out for Delivery",
+            "Delivered"
+          ],
+          "description": "Real-time fulfillment status."
+        },
+        "carrier": {
+          "type": "string",
+          "description": "Assigned logistics carrier.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "subtotalCents": {
+          "type": "integer",
+          "description": "Server-verified subtotal in cents."
+        },
+        "shippingCents": {
+          "type": "integer",
+          "description": "Server-verified shipping fee in cents."
+        },
+        "taxCents": {
+          "type": "integer",
+          "description": "Server-verified tax in cents."
+        },
+        "totalCents": {
+          "type": "integer",
+          "description": "Server-verified order total in cents."
+        },
+        "paymentMethodSummary": {
+          "type": "string",
+          "description": "Masked payment summary such as Visa ending in 4242.",
+          "minLength": 4,
+          "maxLength": 60
+        },
+        "paymentReceiptHash": {
+          "type": "string",
+          "description": "HMAC payment verification signature from server gateway.",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Total number of line items."
+        },
+        "itemSummaries": {
+          "type": "array",
+          "description": "Bounded summary lines of purchased items."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last status update timestamp."
+        }
+      },
+      "required": [
+        "orderNumber",
+        "customerId",
+        "customerName",
+        "customerEmail",
+        "shippingLine1",
+        "shippingCity",
+        "shippingPostal",
+        "shippingCountry",
+        "status",
+        "carrier",
+        "subtotalCents",
+        "shippingCents",
+        "taxCents",
+        "totalCents",
+        "paymentMethodSummary",
+        "paymentReceiptHash",
+        "itemCount",
+        "itemSummaries",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderLineItem": {
+      "title": "OrderLineItem",
+      "description": "Individual garment line item inside an order.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["Men", "Women", "Children"]
+        },
+        "material": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "size": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "unitPriceCents": {
+          "type": "integer"
+        }
+      },
+      "required": ["orderId", "productId", "productName", "audience", "material", "size", "quantity", "unitPriceCents"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted admin marker document keyed by admin UID.",
+      "type": "object",
+      "properties": {
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/wishlist/{productId}": {
+      "schema": { "$ref": "#/entities/WishlistItem" },
+      "description": "Personal saved winter clothing wishlist for an authenticated customer."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with PII strictly scoped to owner or admin."
+    },
+    "/orders/{orderId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/OrderLineItem" },
+      "description": "Normalized line items belonging to a parent order."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted store administrator registry."
+    }
+  }
+}

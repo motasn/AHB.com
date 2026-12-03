@@ -1,0 +1,181 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'mdmotasinsohag@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAudience(audience) {
+      return audience in ['Men', 'Women', 'Children'];
+    }
+
+    function isValidOrderStatus(status) {
+      return status in [
+        'Order Confirmed',
+        'Quality Inspection',
+        'Dispatched from Hub',
+        'In Transit',
+        'Out for Delivery',
+        'Delivered'
+      ];
+    }
+
+    function isValidWishlistItem(data, userId, productId) {
+      return data.keys().hasAll([
+          'userId', 'productId', 'productName', 'audience', 'material', 'priceCents', 'addedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'productId', 'productName', 'audience', 'material', 'priceCents', 'addedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid && isValidId(data.userId)
+        && data.productId is string && data.productId == productId && data.productId.size() >= 2 && data.productId.size() <= 64 && data.productId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.audience is string && isValidAudience(data.audience)
+        && data.material is string && data.material.size() >= 1 && data.material.size() <= 60
+        && data.priceCents is int && data.priceCents > 0 && data.priceCents <= 10000000
+        && data.addedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'customerId', 'customerName', 'customerEmail',
+          'shippingLine1', 'shippingCity', 'shippingPostal', 'shippingCountry',
+          'status', 'carrier', 'subtotalCents', 'shippingCents', 'taxCents', 'totalCents',
+          'paymentMethodSummary', 'paymentReceiptHash', 'itemCount', 'itemSummaries',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'customerId', 'customerName', 'customerEmail',
+          'shippingLine1', 'shippingCity', 'shippingPostal', 'shippingCountry',
+          'status', 'carrier', 'subtotalCents', 'shippingCents', 'taxCents', 'totalCents',
+          'paymentMethodSummary', 'paymentReceiptHash', 'itemCount', 'itemSummaries',
+          'createdAt', 'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber.size() >= 7 && data.orderNumber.size() <= 24 && data.orderNumber.matches('^AHB-[0-9]{4}-[0-9]{4}$')
+        && data.customerId is string && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 150
+        && data.shippingLine1 is string && data.shippingLine1.size() >= 3 && data.shippingLine1.size() <= 150
+        && data.shippingCity is string && data.shippingCity.size() >= 1 && data.shippingCity.size() <= 100
+        && data.shippingPostal is string && data.shippingPostal.size() >= 2 && data.shippingPostal.size() <= 20
+        && data.shippingCountry is string && data.shippingCountry.size() >= 2 && data.shippingCountry.size() <= 80
+        && data.status is string && isValidOrderStatus(data.status)
+        && data.carrier is string && data.carrier.size() >= 2 && data.carrier.size() <= 60
+        && data.subtotalCents is int && data.subtotalCents > 0 && data.subtotalCents <= 100000000
+        && data.shippingCents is int && data.shippingCents >= 0 && data.shippingCents <= 10000000
+        && data.taxCents is int && data.taxCents >= 0 && data.taxCents <= 20000000
+        && data.totalCents is int && data.totalCents > 0 && data.totalCents <= 130000000
+        && data.paymentMethodSummary is string && data.paymentMethodSummary.size() >= 4 && data.paymentMethodSummary.size() <= 60
+        && data.paymentReceiptHash is string && data.paymentReceiptHash.size() >= 16 && data.paymentReceiptHash.size() <= 128 && data.paymentReceiptHash.matches('^[a-f0-9]+$')
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 50
+        && data.itemSummaries is list && data.itemSummaries.size() >= 1 && data.itemSummaries.size() <= 20 && data.itemSummaries[0] is string && data.itemSummaries[0].size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderLineItem(data, orderId) {
+      return data.keys().hasAll([
+          'orderId', 'productId', 'productName', 'audience', 'material', 'size', 'quantity', 'unitPriceCents'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'productId', 'productName', 'audience', 'material', 'size', 'quantity', 'unitPriceCents'
+        ])
+        && data.orderId is string && data.orderId == orderId && isValidId(data.orderId)
+        && data.productId is string && data.productId.size() >= 2 && data.productId.size() <= 64 && data.productId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.audience is string && isValidAudience(data.audience)
+        && data.material is string && data.material.size() >= 1 && data.material.size() <= 60
+        && data.size is string && data.size.size() >= 1 && data.size.size() <= 16
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 20
+        && data.unitPriceCents is int && data.unitPriceCents > 0 && data.unitPriceCents <= 10000000;
+    }
+
+    // Personal customer wishlist
+    match /users/{userId}/wishlist/{productId} {
+      allow get: if isVerifiedUser() && request.auth.uid == userId && isValidId(userId) && isValidId(productId);
+      allow list: if isVerifiedUser() && request.auth.uid == userId && isValidId(userId);
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(productId)
+        && request.auth.uid == userId
+        && isValidWishlistItem(incoming(), userId, productId)
+        && incoming().addedAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && request.auth.uid == userId && isValidId(userId) && isValidId(productId);
+    }
+
+    // Customer orders (PII strictly isolated to owner or admin)
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().customerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().customerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().customerId == request.auth.uid
+        && incoming().status == 'Order Confirmed'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && (existing().status != 'Delivered' || isAdmin())
+        && incoming().customerId == existing().customerId
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().totalCents == existing().totalCents
+        && incoming().paymentReceiptHash == existing().paymentReceiptHash
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'carrier', 'updatedAt']);
+      allow delete: if false;
+
+      // Normalized order line items governed by parent order Master Gate
+      match /items/{itemId} {
+        allow get: if isSignedIn() && isValidId(orderId) && isValidId(itemId)
+          && (get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid || isAdmin());
+        allow list: if isSignedIn() && isValidId(orderId)
+          && (get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(itemId)
+          && isValidOrderLineItem(incoming(), orderId)
+          && existsAfter(/databases/$(database)/documents/orders/$(orderId))
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    // Admin registry (server/console managed only)
+    match /admins/{adminUid} {
+      allow get: if isAdmin() && isValidId(adminUid);
+      allow list, create, update, delete: if false;
+    }
+  }
+}

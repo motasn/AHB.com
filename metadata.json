@@ -1,0 +1,6 @@
+{
+  "name": "AHB — Winter Outerwear & Thermal Apparel",
+  "description": "AHB winter apparel platform for men, women, and children featuring material filtering, size guide, wishlist, secure BDT payment gateway, and real-time order tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
